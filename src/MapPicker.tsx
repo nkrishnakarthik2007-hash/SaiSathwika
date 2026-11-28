@@ -34,7 +34,7 @@ function getPlaceDetail(properties: Record<string, unknown>) {
 export default function MapPicker({ initial, initialSearch = '', onConfirm, onClose }: {
   initial?: Coordinates;
   initialSearch?: string;
-  onConfirm: (point: Coordinates) => void;
+  onConfirm: (point: Coordinates, resolvedAddress?: string) => void;
   onClose: () => void;
 }) {
   const startingPoint = initial ?? { latitude: 20.5937, longitude: 78.9629 };
