@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapLibreMap, LngLatBounds, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ArrowLeft, LocateFixed, Search, X, Copy, Check, MapPinned, MapPin } from 'lucide-react';
@@ -201,7 +201,7 @@ export default function MapPicker({ initial, initialSearch = '', onConfirm, onCl
       <form className="map-search" onSubmit={e => { e.preventDefault(); void findPlace(); }}>
         <Search size={18}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search area, street, shop or landmark"/><button disabled={searching}>{searching ? 'Searching…' : 'Search'}</button>
       </form>
-      {resultsOpen && results.length > 0 && <div role="listbox" aria-label="Matching places" style={{ position: 'absolute', zIndex: 20, top: 116, left: 16, right: 16, maxHeight: 240, overflowY: 'auto', background: '#fff', color: '#17211b', borderRadius: 14, boxShadow: '0 8px 28px rgba(0,0,0,.18)' }}>
+      {resultsOpen && results.length > 0 && <div role="listbox" aria-label="Matching places" style={{ position: 'relative', zIndex: 20, flex: '0 0 auto', maxHeight: 190, overflowY: 'auto', margin: '0 14px 10px', background: '#fff', color: '#17211b', border: '1px solid #e5ebe5', borderRadius: 12, boxShadow: '0 5px 18px rgba(0,0,0,.12)' }}>
         {results.map((place, index) => <button key={place.id} type="button" role="option" aria-selected={selected.latitude === place.latitude && selected.longitude === place.longitude} onClick={() => selectPlace(place)} style={{ width: '100%', display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left', padding: '11px 14px', border: 0, borderBottom: '1px solid #edf0ed', background: 'transparent', color: 'inherit', cursor: 'pointer' }}>
           <span style={{ width: 26, height: 26, flex: '0 0 26px', borderRadius: 99, background: '#eaf1ff', color: '#2458bd', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 12 }}>{index + 1}</span>
           <span style={{ minWidth: 0, display: 'grid', gap: 3 }}><strong style={{ fontSize: 13 }}>{place.name}</strong><small style={{ fontSize: 11, color: '#68746c' }}>{place.detail || place.latitude.toFixed(5) + ', ' + place.longitude.toFixed(5)}</small></span>
