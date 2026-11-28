@@ -10,6 +10,19 @@ NKK Maps is the reusable mapping layer being developed alongside Sai Sathwika. T
 - Do not scrape Google Maps, Bing Maps, or other providers. Only ingest data and imagery under terms that permit the intended use.
 - Keep provider attribution visible on every map view.
 
+## Storage and performance rules
+
+- The installed Sai Sathwika app must not bundle regional map datasets, offline tile archives, or a local geocoder database.
+- MapLibre and the map picker are loaded only when a map screen is opened; do not initialize map rendering during app startup or checkout.
+- The online map is viewport-first: request only tiles needed for the current view and zoom level. Avoid prefetching whole states or countries.
+- Keep on-device map cache bounded. The initial product target is a configurable 50 MB default cache, with a hard 100 MB ceiling for automatically managed cache. These are design targets to validate on Android, not claims about current MapLibre cache behavior.
+- Evict least-recently-used cached tiles when the limit is reached. Never evict customer addresses, app data, or user-created saved places as part of map-cache cleanup.
+- Offline regions are opt-in, user-selected, separately sized downloads. Show estimated download size and available storage before downloading; provide a delete control per region.
+- Do not keep a full India POI/building dataset on the phone. Search should use a remote/self-hosted endpoint or a small, explicitly downloaded regional index.
+- Use compressed vector tiles and simplify geometry by zoom level. Do not ship raw OSM PBF, GeoParquet, or source GeoJSON inside the mobile app.
+- Keep map data and rendering work isolated from checkout/payment flows; cancel obsolete searches and avoid background location polling.
+- Do not introduce a paid cloud dependency. Self-hosted services are optional for operators; public development endpoints must not be treated as unlimited production infrastructure.
+
 ## Current baseline
 
 - React + TypeScript + Vite + Capacitor.
