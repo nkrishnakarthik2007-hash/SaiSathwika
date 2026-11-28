@@ -36,7 +36,7 @@ Last reviewed: 2026-11-29
 - Main still contains the old automatic diagnostics flush behavior until PR #5 is reviewed, merged and released. Existing uploaded diagnostic rows were not inspected or deleted.
 - Security advisor: leaked-password protection disabled; three anon-callable SECURITY DEFINER RPC signatures and ten authenticated-callable SECURITY DEFINER signatures are flagged. The inspected anon-callable functions check `auth.uid()`; `assign_owner_delivery` also checks an active admin/owner role. This is not a confirmed unauthenticated data-access exploit, but excess execute grants should be narrowed.
 - Performance advisor: 9 unindexed foreign keys, 14 RLS auth-initplan warnings, 8 unused indexes and 10 multiple-permissive-policy findings. Review query plans and policy intent before modifying RLS/indexes.
-- A separate draft migration is being prepared to remove unnecessary `anon`/`PUBLIC` execute privileges while preserving authenticated and service-role access. It has not been applied to production.
+- Draft PR #17 prepares a migration to remove unnecessary `anon`/`PUBLIC` execute privileges while preserving authenticated and service-role access. Its SQL assertions have not yet been run against a local Supabase database, and the migration has not been applied to production.
 - No customer-facing free-text feedback form exists yet. Do not send customer complaints to public GitHub issues; choose a private support destination before implementation.
 
 ## Exact next steps
