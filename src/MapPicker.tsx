@@ -52,6 +52,8 @@ export default function MapPicker({ initial, initialSearch = '', onConfirm, onCl
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [resultsOpen, setResultsOpen] = useState(false);
+  const [resolvedAddress, setResolvedAddress] = useState('');
+  const [resolvingAddress, setResolvingAddress] = useState(false);
 
   useEffect(() => {
     if (!container.current) return;
@@ -82,6 +84,34 @@ export default function MapPicker({ initial, initialSearch = '', onConfirm, onCl
       map.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!hasSelectedLocation) { setResolvedAddress(''); return; }
+    const controller = new AbortController();
+    let active = true;
+    setResolvingAddress(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const url = new URL('https://photon.komoot.io/reverse');
+        url.searchParams.set('lat', String(selected.latitude));
+        url.searchParams.set('lon', String(selected.longitude));
+        url.searchParams.set('lang', 'en');
+        const response = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: 'application/geo+json' } });
+        if (!response.ok) throw new Error('Address lookup unavailable');
+        const data = await response.json();
+        const properties = data.features?.[0]?.properties ?? {};
+        const label = [properties.housenumber, properties.street, properties.name, properties.suburb, properties.district, properties.city, properties.state, properties.postcode]
+          .filter((value, index, values) => typeof value === 'string' && value.trim() && values.indexOf(value) === index)
+          .join(', ');
+        if (active) setResolvedAddress(label);
+      } catch (error) {
+        if (active && !(error instanceof DOMException && error.name === 'AbortError')) setResolvedAddress('');
+      } finally {
+        if (active) setResolvingAddress(false);
+      }
+    }, 350);
+    return () => { active = false; window.clearTimeout(timer); controller.abort(); };
+  }, [selected.latitude, selected.longitude, hasSelectedLocation]);
 
   function clearResultMarkers() {
     resultMarkers.current.forEach(item => item.remove());
@@ -208,8 +238,9 @@ export default function MapPicker({ initial, initialSearch = '', onConfirm, onCl
         </button>)}
       </div>}
       <div className="map-picker-canvas" ref={container}/>
+      {hasSelectedLocation && <div className="map-reverse-address" aria-live="polite"><strong>{resolvingAddress ? 'Finding nearby address…' : resolvedAddress ? 'Address near selected pin' : 'Exact pin selected'}</strong><span>{resolvedAddress || (resolvingAddress ? 'Checking available map address details' : 'No mapped street address found. You can still enter your house and street details manually.')}</span></div>}
       {error && <p className="map-picker-error">{error}</p>}
-      <div className="map-picker-bottom"><button className="map-locate" type="button" onClick={() => void locateMe()}><LocateFixed size={17}/> Use my location</button><div className="map-pin-summary"><small><MapPinned size={13}/> PINNED LOCATION</small><span>{selected.latitude.toFixed(5)}, {selected.longitude.toFixed(5)}</span><button type="button" onClick={() => { void navigator.clipboard?.writeText(selected.latitude.toFixed(6) + ', ' + selected.longitude.toFixed(6)).then(() => setCopied(true)).catch(() => setError('Could not copy coordinates.')); }}>{copied ? <Check size={13}/> : <Copy size={13}/>} {copied ? 'Copied' : 'Copy coordinates'}</button></div><button className="map-confirm" type="button" disabled={!hasSelectedLocation} onClick={() => onConfirm(point.current)}>Confirm location</button></div>
+      <div className="map-picker-bottom"><button className="map-locate" type="button" onClick={() => void locateMe()}><LocateFixed size={17}/> Use my location</button><div className="map-pin-summary"><small><MapPinned size={13}/> PINNED LOCATION</small><span>{selected.latitude.toFixed(5)}, {selected.longitude.toFixed(5)}</span><button type="button" onClick={() => { void navigator.clipboard?.writeText(selected.latitude.toFixed(6) + ', ' + selected.longitude.toFixed(6)).then(() => setCopied(true)).catch(() => setError('Could not copy coordinates.')); }}>{copied ? <Check size={13}/> : <Copy size={13}/>} {copied ? 'Copied' : 'Copy coordinates'}</button></div><button className="map-confirm" type="button" disabled={!hasSelectedLocation} onClick={() => onConfirm(point.current, resolvedAddress || undefined)}>Confirm location</button></div>
       <p className="map-attribution">Check that the pin matches your address. GPS is optional. · © OpenStreetMap contributors · Maps by OpenFreeMap · Powered by MapLibre</p>
     </section>
   </div>;
