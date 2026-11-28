@@ -950,7 +950,7 @@ export default function App() {
       </div>
     </section>}
 
-    {addressMapOpen && <Suspense fallback={<div className="map-picker-loading">Opening OpenStreetMap…</div>}><MapPicker initial={mapInitialPoint ?? undefined} initialSearch={[address.address_line,address.landmark].filter(Boolean).join(', ')} onClose={()=>setAddressMapOpen(false)} onConfirm={point=>{setCoords(point);setAddressMapOpen(false);setNotice('Location pinned. Please check that this pin matches your written delivery address.');}}/></Suspense>}
+    {addressMapOpen && <Suspense fallback={<div className="map-picker-loading">Opening OpenStreetMap…</div>}><MapPicker initial={mapInitialPoint ?? undefined} initialSearch={[address.address_line,address.landmark].filter(Boolean).join(', ')} onClose={()=>setAddressMapOpen(false)} onConfirm={(point,resolvedAddress)=>{setCoords(point);if(resolvedAddress&&!address.address_line.trim())setAddress(a=>({...a,address_line:resolvedAddress}));setAddressMapOpen(false);setNotice(resolvedAddress&&!address.address_line.trim()?'Location pinned and the available map address was filled in. Please verify it and add your house details.':'Location pinned. Please check that this pin matches your written delivery address.');}}/></Suspense>}
     {notice && <div className="notice" role="status"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice('')}><X size={16}/></button></div>}
   </main>;
 }
