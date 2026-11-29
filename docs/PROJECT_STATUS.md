@@ -53,3 +53,38 @@ Last reviewed: 2026-11-29
 
 - No production deployment, release, database migration, payment setup or live data mutation was performed during this review.
 - Never expose customer addresses, coordinates, phone numbers, diagnostic text, tokens or secrets in public documentation.
+
+## Daily review — 2026-11-30
+
+### Current live store snapshot
+- Supabase project is `ACTIVE_HEALTHY`; health advisor returned no health lints.
+- Aggregate rows: products 0, categories 7, brands 3, orders 0, cart items 0, customer addresses 0, profiles 2, diagnostics 40. Diagnostic contents were not inspected.
+- Store location fields are configured; actual address and coordinates are intentionally not recorded here.
+- Live settings read-only check: `accepting_orders=true`, delivery radius 2 km, free delivery enabled, delivery fee ₹0. No setting was changed. With no products or customer addresses, the store is not ready for real orders. The owner should manually disable order acceptance if the store is not ready.
+- COD is the only configured payment method; no online gateway is configured.
+- The last 24-hour aggregate log query returned no rows with `log_attributes.level` equal to error/fatal/critical. This does not replace end-to-end testing.
+
+### Latest source and release
+- Latest observed main commit: `b573187531fd0849cd4f0c4780845980275c4891` (2026-11-28), improving customer delivery-location selection and map-pin address handling.
+- Main Android build [run 46173104718](https://github.com/nkrishnakarthik2007-hash/SaiSathwika/actions/runs/46173104718) passed. Latest observed release is prerelease [v0.1.241](https://github.com/nkrishnakarthik2007-hash/SaiSathwika/releases/tag/v0.1.241), with APK and AAB assets. No physical-device installation or OAuth/cart/checkout test was performed.
+- The updater in `src/App.tsx` requests only the first GitHub release (`per_page=1`) and uses it without filtering `draft` or `prerelease`. Stable-only versus beta-channel behavior remains a product decision; do not silently change the channel.
+- Source contains Google OAuth PKCE callback handling, local/cloud cart synchronization and the `place_order` RPC call. These are not verified end-to-end on web or a physical phone.
+- Windows Tauri companion remains source-only: no verified MSI/NSIS workflow or published installer. Its configured frontend URL points to this repository's GitHub Pages, which is not enabled.
+- Vercel inspection returned 403 for team scope `nkrishnakarthiks-projects`; storefront domain and live deployment remain unverified pending team authorization.
+
+### Security, diagnostics and performance
+- PR #5 keeps diagnostics local until explicit opt-in; its validation/web-build checks passed. Main still has the prior automatic-flush code until the PR is reviewed, merged and released.
+- PR #17 prepares least-privilege RPC execute grants. Its SQL assertions have not been run against a local Supabase database and no migration was applied.
+- Security advisor: one RLS-enabled table without a policy, 3 anon-callable and 10 authenticated-callable SECURITY DEFINER function findings, and leaked-password protection disabled. These are review findings, not proof of an unauthenticated exploit.
+- Performance advisor: 9 unindexed foreign keys, 14 RLS auth-initplan warnings, 8 unused indexes and 10 multiple-permissive-policy warnings. Review query plans and policy intent before changes.
+- No customer-facing private feedback form exists. Do not send customer complaints or diagnostics to public GitHub issues.
+- The last 24-hour aggregate log query returned no error/fatal/critical rows for the selected level field; diagnostic record contents were not inspected.
+
+### Exact next steps
+1. Confirm store readiness and manually turn off `accepting_orders` if not ready; do not rely on this review to change it.
+2. Authorize Vercel team access and verify the storefront deployment.
+3. Add products, stock, images and variants; verify delivery pin/radius with a real test.
+4. Review PR #5 and test consent opt-in/out on web and Android.
+5. Review PR #17 and run its SQL privilege assertions in a local test database before considering any deployment.
+6. Choose stable-only or beta updater behavior.
+7. Test Google OAuth, cart restore, COD checkout and update installation on a physical Android device.
